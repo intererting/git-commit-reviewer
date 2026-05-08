@@ -2,23 +2,8 @@
 const fs = require('fs');
 const path = require('path');
 
-// Resolve target project root
-// install.js is at node_modules/pkg/install.js
-// __dirname = node_modules/pkg/, project root = ../../ from there
-const installDir = path.resolve(__dirname);
-// npm install -D -> node_modules/pkg/
-// npm link -> symlink, need realpath
-let targetRoot;
-if (installDir.includes('node_modules')) {
-  // Normal npm install case: __dirname = node_modules/pkg/
-  // Going up 2 levels: node_modules/pkg/ -> node_modules/ -> project root
-  targetRoot = path.resolve(installDir, '../..');
-} else if (process.env.INIT_CWD) {
-  // npm script's original working directory
-  targetRoot = process.env.INIT_CWD;
-} else {
-  targetRoot = process.cwd();
-}
+// npm postinstall 运行时当前目录即为项目根目录
+const targetRoot = process.cwd();
 
 const gitDir = path.join(targetRoot, '.git');
 const hooksDir = path.join(gitDir, 'hooks');
