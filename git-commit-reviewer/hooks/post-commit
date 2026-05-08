@@ -1,0 +1,55 @@
+#!/bin/bash
+
+# git-commit-reviewer
+# Auto-reviews each commit using Claude Code
+
+COMMIT_HASH=$(git rev-parse HEAD)
+COMMIT_MSG=$(git log -1 --pretty=%B)
+AUTHOR=$(git log -1 --pretty="%an <%ae>")
+TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+
+# Detect project root (where .git resides)
+PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null)
+REVIEW_DIR="${PROJECT_ROOT}/.git-commit-reviews"
+mkdir -p "$REVIEW_DIR"
+REVIEW_FILE="${REVIEW_DIR}/review-${TIMESTAMP}.md"
+
+# Get diff - handle initial commit
+if git rev-parse HEAD~1 &>/dev/null; then
+  DIFF=$(git diff HEAD~1..HEAD)
+  FILES=$(git diff --stat HEAD~1..HEAD)
+else
+  DIFF=$(git show HEAD --format="" --stat)
+  FILES=$(git show HEAD --format="" --stat)
+fi
+
+# Save review file
+cat > "$REVIEW_FILE" << EOF
+# Commit Review
+
+**Commit:** ${COMMIT_HASH}
+**Author:** ${AUTHOR}
+**Date:** $(date)
+**Message:** ${COMMIT_MSG}
+
+## Changed Files
+${FILES}
+
+## Diff
+\`\`\`diff
+${DIFF}
+\`\`\`
+EOF
+
+echo ""
+echo "📄 Review file: ${REVIEW_FILE}"
+
+# Auto-review with Claude Code if available
+if command -v claude &>/dev/null; then
+  echo "🔍 Running AI review..."
+  claude -p "请审查文件 ${REVIEW_FILE} 中记录的 git 提交，输出检测报告（变更摘要、潜在问题、改进建议）。" --print 2>&1 | tee -a "$REVIEW_FILE"
+  echo "✅ Review complete"
+else
+  echo "💡 安装 Claude Code 后可自动审查: npm install -g @anthropic-ai/claude-code"
+  echo "   或执行: claude -p \"审查最新提交\""
+fi

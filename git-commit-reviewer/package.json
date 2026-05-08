@@ -1,0 +1,10 @@
+{
+  "name": "git-commit-reviewer",
+  "version": "1.0.1",
+  "description": "Git commit hook that auto-reviews changes using Claude Code",
+  "keywords": ["git", "hook", "commit", "review", "claude"],
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "node install.js"
+  }
+}
