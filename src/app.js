@@ -3,6 +3,7 @@ function greet(name) {
 }
 
 function add(a, b) {
+  print('hello')
   return a + b;
 }
 
