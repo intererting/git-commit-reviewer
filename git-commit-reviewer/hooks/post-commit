@@ -46,12 +46,12 @@ echo ""
 echo "Review file: ${REVIEW_FILE}"
 
 # Auto-review with Claude Code if available (check Mac/Linux and Windows)
-# Language can be set via GIT_REVIEW_LANG env var (e.g. "zh" for Chinese, default: English)
+# Language defaults to Chinese; set GIT_REVIEW_LANG=en for English
 if command -v claude &>/dev/null || where claude &>/dev/null; then
-  if [ "${GIT_REVIEW_LANG}" = "zh" ]; then
-    PROMPT="请审查 git 提交（文件：${REVIEW_FILE}），输出检测报告（变更摘要、潜在问题、改进建议）。"
-  else
+  if [ "${GIT_REVIEW_LANG}" = "en" ]; then
     PROMPT="Please review the git commit recorded in ${REVIEW_FILE} and output a report (summary, potential issues, improvement suggestions)."
+  else
+    PROMPT="请审查 git 提交（文件：${REVIEW_FILE}），输出检测报告（变更摘要、潜在问题、改进建议）。"
   fi
   echo "Running AI review..."
   claude -p "${PROMPT}" --print 2>&1 | tee -a "$REVIEW_FILE"
