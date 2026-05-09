@@ -1,7 +1,7 @@
 #!/bin/bash
-
-# git-commit-reviewer
-# Auto-reviews each commit using Claude Code
+#
+# git-commit-reviewer — post-commit hook that saves commit info and
+# optionally runs AI review via Claude Code.
 
 COMMIT_HASH=$(git rev-parse HEAD)
 COMMIT_MSG=$(git log -1 --pretty=%B)
@@ -14,16 +14,17 @@ REVIEW_DIR="${PROJECT_ROOT}/.git-commit-reviews"
 mkdir -p "$REVIEW_DIR"
 REVIEW_FILE="${REVIEW_DIR}/review-${TIMESTAMP}.md"
 
-# Get diff - handle initial commit
+# Capture diff — handle initial commit (no HEAD~1)
 if git rev-parse HEAD~1 &>/dev/null; then
   DIFF=$(git diff HEAD~1..HEAD)
   FILES=$(git diff --stat HEAD~1..HEAD)
 else
-  DIFF=$(git show HEAD --format="" --stat)
+  # For initial commit, show full diff without the commit header
+  DIFF=$(git show HEAD --format="")
   FILES=$(git show HEAD --format="" --stat)
 fi
 
-# Save review file
+# Write review file with commit metadata and diff
 cat > "$REVIEW_FILE" << EOF
 # Commit Review
 
@@ -42,14 +43,19 @@ ${DIFF}
 EOF
 
 echo ""
-echo "📄 Review file: ${REVIEW_FILE}"
+echo "Review file: ${REVIEW_FILE}"
 
-# Auto-review with Claude Code if available
-if command -v claude &>/dev/null; then
-  echo "🔍 Running AI review..."
-  claude -p "请审查文件 ${REVIEW_FILE} 中记录的 git 提交，输出检测报告（变更摘要、潜在问题、改进建议）。" --print 2>&1 | tee -a "$REVIEW_FILE"
-  echo "✅ Review complete"
+# Auto-review with Claude Code if available (check Mac/Linux and Windows)
+# Language can be set via GIT_REVIEW_LANG env var (e.g. "zh" for Chinese, default: English)
+if command -v claude &>/dev/null || where claude &>/dev/null; then
+  if [ "${GIT_REVIEW_LANG}" = "zh" ]; then
+    PROMPT="请审查 git 提交（文件：${REVIEW_FILE}），输出检测报告（变更摘要、潜在问题、改进建议）。"
+  else
+    PROMPT="Please review the git commit recorded in ${REVIEW_FILE} and output a report (summary, potential issues, improvement suggestions)."
+  fi
+  echo "Running AI review..."
+  claude -p "${PROMPT}" --print 2>&1 | tee -a "$REVIEW_FILE"
+  echo "Review complete"
 else
-  echo "💡 安装 Claude Code 后可自动审查: npm install -g @anthropic-ai/claude-code"
-  echo "   或执行: claude -p \"审查最新提交\""
+  echo "Claude Code is not installed. Install it with: npm install -g @anthropic-ai/claude-code"
 fi
